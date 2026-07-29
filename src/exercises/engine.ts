@@ -28,29 +28,42 @@ export interface BlockEngine {
  * summary when the block's rounds are done. Exercises decide the outcome of
  * each round (span tasks: perfect recall = 'up'; n-back maps accuracy
  * thresholds to up/hold/down).
+ *
+ * completeRound is intentionally STABLE (all mutable state lives in refs):
+ * exercises invoke it from memoized timer chains, so a version that closed
+ * over level/round state would go stale the moment a round left them
+ * unchanged, and the block would never finish.
  */
 export function useBlockEngine(meta: ExerciseMeta, startLevel: number, onFinish: (s: BlockSummary) => void): BlockEngine {
   const [level, setLevel] = useState(startLevel)
   const [round, setRound] = useState(0)
   const [lastOutcome, setLastOutcome] = useState<RoundOutcome | null>(null)
   const [finished, setFinished] = useState(false)
+
+  const levelRef = useRef(startLevel)
+  const roundRef = useRef(0)
+  const doneRef = useRef(false)
   const acc = useRef({ maxLevel: startLevel, accSum: 0, won: 0 })
   const onFinishRef = useRef(onFinish)
   onFinishRef.current = onFinish
 
   const completeRound = useCallback(
     (outcome: RoundOutcome, accuracy: number): number => {
+      if (doneRef.current) return levelRef.current
       const bounds = { min: meta.minLevel, max: meta.maxLevel }
-      const next =
-        outcome === 'hold' ? level : stepLevel(level, outcome === 'up', bounds)
+      const cur = levelRef.current
+      const next = outcome === 'hold' ? cur : stepLevel(cur, outcome === 'up', bounds)
       acc.current.accSum += accuracy
       if (outcome === 'up') acc.current.won += 1
       acc.current.maxLevel = Math.max(acc.current.maxLevel, next)
+      levelRef.current = next
       setLastOutcome(outcome)
       setLevel(next)
-      const nextRound = round + 1
+      const nextRound = roundRef.current + 1
+      roundRef.current = nextRound
       setRound(nextRound)
       if (nextRound >= meta.rounds) {
+        doneRef.current = true
         setFinished(true)
         onFinishRef.current({
           levelAfter: next,
@@ -62,7 +75,7 @@ export function useBlockEngine(meta: ExerciseMeta, startLevel: number, onFinish:
       }
       return next
     },
-    [level, round, meta],
+    [meta],
   )
 
   return { level, round, roundsTotal: meta.rounds, finished, lastOutcome, completeRound }

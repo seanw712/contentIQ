@@ -59,7 +59,7 @@ export const EXERCISES: ExerciseMeta[] = [
       'Blocks light up one after another; tap them back in reverse order. The backward Corsi block task loads both storage and manipulation — a core Cogmed-style exercise.',
     levelLabel: 'sequence length',
     minLevel: 2,
-    maxLevel: 10,
+    maxLevel: 9,
     startLevel: 3,
     rounds: 5,
     minutes: 4,

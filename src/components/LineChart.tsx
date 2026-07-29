@@ -120,6 +120,8 @@ export default function LineChart({
 
         {areaPath && <path d={areaPath} fill={`url(#${gid})`} />}
         <path d={linePath} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        {/* A lone first data point would otherwise render an invisible path */}
+        {data.length === 1 && <circle cx={x(0)} cy={y(data[0].y)} r="4" fill={color} />}
 
         {/* direct end label */}
         {!compact && (

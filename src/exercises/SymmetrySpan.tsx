@@ -265,7 +265,7 @@ function RecallGrid({
           <button
             key={i}
             onClick={() => onPick(i)}
-            disabled={disabled}
+            disabled={disabled || order >= 0}
             className={`flex h-16 w-16 items-center justify-center rounded-2xl border font-display text-lg font-semibold transition-all sm:h-[4.5rem] sm:w-[4.5rem] ${
               highlight === i
                 ? 'scale-[1.04] border-iris-300 bg-gradient-to-br from-iris-400 to-sky-400 shadow-[0_0_30px_rgba(124,108,245,0.5)]'

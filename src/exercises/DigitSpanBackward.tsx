@@ -20,7 +20,7 @@ export default function DigitSpanBackward({ meta, startLevel, soundEnabled, onFi
   const target = useRef<string[]>([])
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
   const alive = useRef(true)
-  const useAudio = soundEnabled && speechAvailable()
+  const [useAudio] = useState(() => soundEnabled && speechAvailable())
 
   useEffect(() => {
     alive.current = true

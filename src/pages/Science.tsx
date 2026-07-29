@@ -1,15 +1,15 @@
 const PRINCIPLES = [
   {
     title: 'Adaptive difficulty',
-    body: 'Every exercise uses a staircase that keeps you near your capacity limit — the "desirable difficulty" zone around 70–85% success. Hard enough to force effortful updating, easy enough to avoid frustration.',
+    body: 'Span exercises use a 2-down/1-up staircase — level up on a perfect round, level down only after two consecutive misses — converging on roughly 70% round success. N-back adapts on the 80%/50% block-accuracy rule. Expect regular misses: that is the staircase holding you at your edge, not you failing.',
   },
   {
     title: 'Task variety, every session',
-    body: 'Sessions rotate through eight paradigms across verbal, visuospatial and updating domains, and no two consecutive sessions share more than two exercises. Interleaved practice feels harder but produces broader, more durable gains than drilling one task.',
+    body: 'Sessions rotate through eight paradigms across verbal, visuospatial and updating domains, and consecutive sessions share at most two exercises whenever session length allows it. Interleaved practice feels harder but produces broader, more durable gains than drilling one task.',
   },
   {
     title: 'Short, spaced sessions',
-    body: 'Around 20 minutes, ~4 days a week, over ~6 weeks. Adult ADHD trials tolerated 15–25 minute sessions far better than Cogmed’s 40-minute grind, and spaced schedules beat massed ones for retention.',
+    body: 'Around 15 minutes, ~4 days a week, over ~6 weeks. Adult ADHD trials tolerated 15–25 minute sessions far better than Cogmed’s 40-minute grind, and spaced schedules beat massed ones for retention.',
   },
   {
     title: 'Forgiving by design',

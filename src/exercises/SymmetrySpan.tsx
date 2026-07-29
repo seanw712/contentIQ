@@ -37,13 +37,18 @@ function makePattern(): SymPattern {
     }
   }
   if (!isSymmetric) {
-    // Break the mirror on the right half in a few places
-    let toggles = randInt(2, 4)
-    while (toggles > 0) {
+    // Break the mirror on the right half at DISTINCT cells — repeated toggles
+    // of one cell cancel out and would yield a symmetric grid labeled
+    // "not symmetric"
+    const want = randInt(2, 4)
+    const flipped = new Set<number>()
+    while (flipped.size < want) {
       const r = randInt(0, SYM - 1)
       const c = randInt(SYM / 2, SYM - 1)
-      full[r * SYM + c] = !full[r * SYM + c]
-      toggles--
+      const idx = r * SYM + c
+      if (flipped.has(idx)) continue
+      flipped.add(idx)
+      full[idx] = !full[idx]
     }
   }
   return { cells: full, isSymmetric }

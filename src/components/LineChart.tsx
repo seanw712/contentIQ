@@ -82,7 +82,7 @@ export default function LineChart({
       <svg
         ref={svgRef}
         viewBox={`0 0 ${W} ${H}`}
-        className="block w-full touch-none"
+        className="block w-full touch-pan-y"
         style={{ height: 'auto' }}
         onPointerMove={onMove}
         onPointerLeave={() => setHover(null)}

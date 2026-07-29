@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { StoreProvider, useStore } from './state/store'
 import Dashboard from './pages/Dashboard'
 import Session from './pages/Session'
@@ -19,10 +19,17 @@ const NAV: { view: View; label: string }[] = [
 function Shell() {
   const { data, completeOnboarding } = useStore()
   const [view, setView] = useState<View>('today')
+  const bgRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     document.documentElement.classList.toggle('reduce-motion', data.settings.reducedMotion)
   }, [data.settings.reducedMotion])
+
+  // While onboarding is open, the app behind it must be truly inaccessible
+  // (keyboard focus and assistive tech), not just visually blurred
+  useEffect(() => {
+    if (bgRef.current) bgRef.current.inert = !data.onboarded
+  }, [data.onboarded])
 
   // Full-focus mode during a session: nav recedes entirely
   if (view === 'session') {
@@ -37,6 +44,7 @@ function Shell() {
     <div className="mx-auto min-h-dvh w-full max-w-5xl px-4 pb-16 sm:px-8">
       {!data.onboarded && <Onboarding onDone={completeOnboarding} />}
 
+      <div ref={bgRef}>
       <nav className="sticky top-0 z-40 -mx-4 mb-8 flex items-center justify-between gap-4 bg-ink-900/70 px-4 py-4 backdrop-blur-xl sm:-mx-8 sm:px-8">
         <button onClick={() => setView('today')} className="flex items-center gap-2.5">
           <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-iris-400 to-sky-400 font-display text-sm font-bold text-white">
@@ -65,6 +73,7 @@ function Shell() {
         {view === 'science' && <Science />}
         {view === 'settings' && <Settings />}
       </main>
+      </div>
     </div>
   )
 }

@@ -85,6 +85,24 @@ export function exportJSON(data: AppData): string {
   return JSON.stringify(data, null, 2)
 }
 
+/**
+ * Finalize sessions left open on a previous day (tab closed mid-session):
+ * stamp completedAt on ones that did real work so streaks, the weekly ring
+ * and program counts keep the day; drop empty shells.
+ */
+export function sweepStaleSessions(data: AppData, todayISO: string): AppData {
+  const stale = data.sessions.some((s) => s.completedAt === null && s.dateISO < todayISO)
+  if (!stale) return data
+  const sessions = data.sessions
+    .filter((s) => !(s.completedAt === null && s.dateISO < todayISO && s.blocks.length === 0))
+    .map((s) => {
+      if (s.completedAt !== null || s.dateISO >= todayISO) return s
+      const last = s.blocks[s.blocks.length - 1]
+      return { ...s, completedAt: last.startedAt + last.durationMs }
+    })
+  return { ...data, sessions }
+}
+
 export function localDateISO(ts = Date.now()): string {
   const d = new Date(ts)
   const y = d.getFullYear()

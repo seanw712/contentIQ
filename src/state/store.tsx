@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { AppData, BlockResult, SessionRecord, Settings } from '../lib/types'
-import { loadData, saveData, clearData, freshData, localDateISO } from '../lib/storage'
+import { loadData, saveData, clearData, freshData, localDateISO, sweepStaleSessions } from '../lib/storage'
 import { START_LEVELS, EXERCISE_BY_ID } from '../lib/registry'
 import { buildSession } from '../lib/scheduler'
 
@@ -26,7 +26,7 @@ function newId(): string {
 }
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [data, setData] = useState<AppData>(() => loadData(START_LEVELS))
+  const [data, setData] = useState<AppData>(() => sweepStaleSessions(loadData(START_LEVELS), localDateISO()))
   const dataRef = useRef(data)
   dataRef.current = data
 
@@ -39,8 +39,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const planSession = useCallback((): SessionRecord => {
-    const cur = dataRef.current
     const today = localDateISO()
+    // Finalize anything left open across a day boundary (long-lived tabs)
+    const swept = sweepStaleSessions(dataRef.current, today)
+    if (swept !== dataRef.current) persist(swept)
+    const cur = dataRef.current
     // Resume an in-progress session from today if one exists
     const open = [...cur.sessions]
       .reverse()

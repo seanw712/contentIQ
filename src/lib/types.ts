@@ -27,6 +27,12 @@ export interface ExerciseMeta {
   /** Rough minutes per block, for session time estimates */
   minutes: number
   usesAudio: boolean
+  /**
+   * 2-down/1-up staircase (level drops only after two consecutive failed
+   * rounds), converging on ~71% round success — the gentler operating point
+   * for all-or-nothing span tasks. N-back uses accuracy thresholds instead.
+   */
+  gentleDown: boolean
 }
 
 /** Result of one completed training block (one exercise within a session) */

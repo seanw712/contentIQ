@@ -6,9 +6,9 @@ import { nBackSequence } from '../lib/random'
 import { NBACK_LETTERS } from '../lib/words'
 import { speak, speechAvailable } from '../lib/audio'
 
-/** Jaeggi-protocol timing: 500 ms stimulus, 2500 ms trial window */
+/** Jaeggi-protocol timing: 500 ms stimulus + 2500 ms interstimulus interval = 3 s per trial */
 const STIM_MS = 500
-const TRIAL_MS = 2500
+const TRIAL_MS = 3000
 const TARGETS_PER_STREAM = 6
 
 /** 8 outer cells of a 3×3 grid (center excluded, standard layout) */
@@ -16,9 +16,16 @@ const CELLS = [0, 1, 2, 3, 5, 6, 7, 8]
 
 type Phase = 'ready' | 'countdown' | 'playing' | 'feedback'
 
+/**
+ * Brain Workshop-style scoring: only target-relevant events count.
+ * accuracy = hits / (hits + misses + false alarms); correct rejections are
+ * excluded, otherwise passive non-play would floor at ~70% and the
+ * level-down path would be unreachable.
+ */
 interface Judged {
-  scorable: number
-  correct: number
+  hits: number
+  misses: number
+  falseAlarms: number
 }
 
 export default function DualNBack({ meta, startLevel, soundEnabled, onFinish }: ExerciseProps) {
@@ -33,11 +40,13 @@ export default function DualNBack({ meta, startLevel, soundEnabled, onFinish }: 
   const [posTint, setPosTint] = useState<'good' | 'bad' | null>(null)
   const [letTint, setLetTint] = useState<'good' | 'bad' | null>(null)
 
-  const useAudio = soundEnabled && speechAvailable()
+  // Captured once per block so a mid-trial voices-loaded event can't flip
+  // the stimulus channel under the user
+  const [useAudio] = useState(() => soundEnabled && speechAvailable())
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
   const seq = useRef<{ pos: number[]; let: string[] }>({ pos: [], let: [] })
   const pressed = useRef({ pos: false, let: false })
-  const judged = useRef<Judged>({ scorable: 0, correct: 0 })
+  const judged = useRef<Judged>({ hits: 0, misses: 0, falseAlarms: 0 })
   const alive = useRef(true)
 
   useEffect(() => {
@@ -68,7 +77,7 @@ export default function DualNBack({ meta, startLevel, soundEnabled, onFinish }: 
       pos: nBackSequence(CELLS, total, n, TARGETS_PER_STREAM),
       let: nBackSequence([...NBACK_LETTERS], total, n, TARGETS_PER_STREAM),
     }
-    judged.current = { scorable: 0, correct: 0 }
+    judged.current = { hits: 0, misses: 0, falseAlarms: 0 }
     setTrials(total)
     setTrial(0)
     setPhase('playing')
@@ -100,16 +109,23 @@ export default function DualNBack({ meta, startLevel, soundEnabled, onFinish }: 
         if (i >= n) {
           const posMatch = seq.current.pos[i] === seq.current.pos[i - n]
           const letMatch = seq.current.let[i] === seq.current.let[i - n]
+          for (const [match, wasPressed] of [
+            [posMatch, pressed.current.pos],
+            [letMatch, pressed.current.let],
+          ] as const) {
+            if (match && wasPressed) judged.current.hits += 1
+            else if (match && !wasPressed) judged.current.misses += 1
+            else if (!match && wasPressed) judged.current.falseAlarms += 1
+            // correct rejections intentionally uncounted
+          }
           const posOK = pressed.current.pos === posMatch
           const letOK = pressed.current.let === letMatch
-          judged.current.scorable += 2
-          judged.current.correct += (posOK ? 1 : 0) + (letOK ? 1 : 0)
           // Brief truth tint so learning signal is immediate but quiet
           if (pressed.current.pos || posMatch) setPosTint(posOK ? 'good' : 'bad')
           if (pressed.current.let || letMatch) setLetTint(letOK ? 'good' : 'bad')
         }
         if (i + 1 < total) {
-          later(() => runTrial(i + 1, total), 180)
+          later(() => runTrial(i + 1, total), 0)
         } else {
           later(() => endRound(), 400)
         }
@@ -120,7 +136,9 @@ export default function DualNBack({ meta, startLevel, soundEnabled, onFinish }: 
   )
 
   const endRound = useCallback(() => {
-    const acc = judged.current.scorable > 0 ? judged.current.correct / judged.current.scorable : 0
+    const { hits, misses, falseAlarms } = judged.current
+    const denom = hits + misses + falseAlarms
+    const acc = denom > 0 ? hits / denom : 0
     // Jaeggi / Brain Workshop convention: raise n at >=80%, drop below 50%
     const outcome = acc >= 0.8 ? 'up' : acc < 0.5 ? 'down' : 'hold'
     engine.completeRound(outcome, acc)
@@ -247,6 +265,7 @@ function MatchButton({
   return (
     <button
       onPointerDown={onPress}
+      onClick={onPress}
       className={`w-36 rounded-2xl border px-5 py-4 font-display text-lg font-medium text-fg transition-all active:scale-95 ${cls}`}
     >
       {label}

@@ -43,6 +43,7 @@ export function useBlockEngine(meta: ExerciseMeta, startLevel: number, onFinish:
   const levelRef = useRef(startLevel)
   const roundRef = useRef(0)
   const doneRef = useRef(false)
+  const failStreak = useRef(0)
   const acc = useRef({ maxLevel: startLevel, accSum: 0, won: 0 })
   const onFinishRef = useRef(onFinish)
   onFinishRef.current = onFinish
@@ -52,12 +53,21 @@ export function useBlockEngine(meta: ExerciseMeta, startLevel: number, onFinish:
       if (doneRef.current) return levelRef.current
       const bounds = { min: meta.minLevel, max: meta.maxLevel }
       const cur = levelRef.current
-      const next = outcome === 'hold' ? cur : stepLevel(cur, outcome === 'up', bounds)
+      let effective = outcome
+      if (outcome === 'down' && meta.gentleDown) {
+        failStreak.current += 1
+        // 2-down/1-up: only the second consecutive miss steps the level down
+        if (failStreak.current < 2) effective = 'hold'
+        else failStreak.current = 0
+      } else if (outcome === 'up') {
+        failStreak.current = 0
+      }
+      const next = effective === 'hold' ? cur : stepLevel(cur, effective === 'up', bounds)
       acc.current.accSum += accuracy
       if (outcome === 'up') acc.current.won += 1
       acc.current.maxLevel = Math.max(acc.current.maxLevel, next)
       levelRef.current = next
-      setLastOutcome(outcome)
+      setLastOutcome(effective)
       setLevel(next)
       const nextRound = roundRef.current + 1
       roundRef.current = nextRound

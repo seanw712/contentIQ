@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useStore } from '../state/store'
 import { exportJSON } from '../lib/storage'
+import { estimateSessionMinutes } from '../lib/registry'
 
 function Row({ label, sub, children }: { label: string; sub?: string; children: React.ReactNode }) {
   return (
@@ -14,11 +15,12 @@ function Row({ label, sub, children }: { label: string; sub?: string; children: 
   )
 }
 
-function Toggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => void }) {
+function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
     <button
       role="switch"
       aria-checked={on}
+      aria-label={label}
       onClick={() => onChange(!on)}
       className={`relative h-7 w-12 rounded-full transition-colors ${on ? 'bg-iris-500' : 'bg-white/10'}`}
     >
@@ -34,12 +36,14 @@ function Stepper({
   min,
   max,
   onChange,
+  label,
   format = (v: number) => String(v),
 }: {
   value: number
   min: number
   max: number
   onChange: (v: number) => void
+  label: string
   format?: (v: number) => string
 }) {
   return (
@@ -47,14 +51,18 @@ function Stepper({
       <button
         onClick={() => onChange(Math.max(min, value - 1))}
         disabled={value <= min}
+        aria-label={`Decrease ${label}`}
         className="h-9 w-9 rounded-xl border border-white/10 text-fg transition-colors hover:bg-white/5 disabled:opacity-30"
       >
         −
       </button>
-      <span className="min-w-16 text-center font-display text-base font-semibold text-fg">{format(value)}</span>
+      <span aria-live="polite" className="min-w-16 text-center font-display text-base font-semibold text-fg">
+        {format(value)}
+      </span>
       <button
         onClick={() => onChange(Math.min(max, value + 1))}
         disabled={value >= max}
+        aria-label={`Increase ${label}`}
         className="h-9 w-9 rounded-xl border border-white/10 text-fg transition-colors hover:bg-white/5 disabled:opacity-30"
       >
         +
@@ -87,25 +95,27 @@ export default function Settings() {
 
       <section className="panel divide-y divide-white/5 px-6">
         <Row label="Sound" sub="Spoken letters and digits, quiet feedback tones. Tasks stay fully playable on screen without it.">
-          <Toggle on={s.soundEnabled} onChange={(v) => updateSettings({ soundEnabled: v })} />
+          <Toggle label="Sound" on={s.soundEnabled} onChange={(v) => updateSettings({ soundEnabled: v })} />
         </Row>
         <Row
           label="Session length"
           sub="Exercises per session. Evidence favors ~15–25 focused minutes — more isn't better."
         >
           <Stepper
+            label="session length"
             value={s.blocksPerSession}
             min={3}
             max={8}
             onChange={(v) => updateSettings({ blocksPerSession: v })}
-            format={(v) => `${v} · ~${Math.round(v * 4.4)}m`}
+            format={(v) => `${v} · ~${estimateSessionMinutes(v)}m`}
           />
         </Row>
         <Row label="Weekly goal" sub="Sessions per week. Spacing beats cramming — 3–5 is the evidence-aligned range.">
-          <Stepper value={s.weeklyGoal} min={2} max={7} onChange={(v) => updateSettings({ weeklyGoal: v })} />
+          <Stepper label="weekly goal" value={s.weeklyGoal} min={2} max={7} onChange={(v) => updateSettings({ weeklyGoal: v })} />
         </Row>
         <Row label="Program length" sub="Most trials run 5–8 weeks (~20–25 sessions total).">
           <Stepper
+            label="program length"
             value={s.programWeeks}
             min={4}
             max={10}
@@ -114,7 +124,7 @@ export default function Settings() {
           />
         </Row>
         <Row label="Reduce motion" sub="Minimizes animations throughout the app.">
-          <Toggle on={s.reducedMotion} onChange={(v) => updateSettings({ reducedMotion: v })} />
+          <Toggle label="Reduce motion" on={s.reducedMotion} onChange={(v) => updateSettings({ reducedMotion: v })} />
         </Row>
       </section>
 

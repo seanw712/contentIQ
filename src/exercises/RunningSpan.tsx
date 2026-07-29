@@ -18,9 +18,11 @@ export default function RunningSpan({ meta, startLevel, soundEnabled, onFinish }
   const [picked, setPicked] = useState<string[]>([])
 
   const stream = useRef<string[]>([])
+  /** Answer window captured at scoring time — engine.level moves before feedback renders */
+  const answerKey = useRef<string[]>([])
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
   const alive = useRef(true)
-  const useAudio = soundEnabled && speechAvailable()
+  const [useAudio] = useState(() => soundEnabled && speechAvailable())
 
   useEffect(() => {
     alive.current = true
@@ -75,6 +77,7 @@ export default function RunningSpan({ meta, startLevel, soundEnabled, onFinish }
 
   const submitRecall = useCallback(() => {
     const lastK = stream.current.slice(-k)
+    answerKey.current = lastK
     const acc = positionAccuracy(lastK, picked)
     const exact = acc === 1
     if (exact) playCorrect(soundEnabled)
@@ -144,7 +147,7 @@ export default function RunningSpan({ meta, startLevel, soundEnabled, onFinish }
           <RoundFeedback outcome={engine.lastOutcome} level={engine.level} />
           <p className="text-sm text-fg-faint">
             Last letters were{' '}
-            <span className="font-display tracking-[0.25em] text-fg-mute">{stream.current.slice(-k).join(' ')}</span>
+            <span className="font-display tracking-[0.25em] text-fg-mute">{answerKey.current.join(' ')}</span>
           </p>
         </Stage>
       )}

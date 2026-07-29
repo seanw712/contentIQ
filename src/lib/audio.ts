@@ -66,9 +66,37 @@ export function playTick(enabled: boolean): void {
   tone(520, 60, 0.025)
 }
 
+/**
+ * Voice availability must be checked, not just API presence: on platforms
+ * without a TTS backend (Linux Chromium sans speech-dispatcher, some
+ * WebViews) the API exists but speak() is a silent no-op — exercises would
+ * neither speak nor display their stimuli. Voices also load asynchronously,
+ * so track the voiceschanged event.
+ */
+let voicesKnown = false
+
+function refreshVoices(): void {
+  try {
+    voicesKnown = window.speechSynthesis.getVoices().length > 0
+  } catch {
+    voicesKnown = false
+  }
+}
+
+try {
+  if ('speechSynthesis' in window) {
+    refreshVoices()
+    window.speechSynthesis.addEventListener?.('voiceschanged', refreshVoices)
+  }
+} catch {
+  /* non-browser environment */
+}
+
 export function speechAvailable(): boolean {
   try {
-    return 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window
+    if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) return false
+    if (!voicesKnown) refreshVoices()
+    return voicesKnown
   } catch {
     return false
   }

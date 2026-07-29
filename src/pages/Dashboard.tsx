@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useStore } from '../state/store'
-import { EXERCISES, DOMAIN_LABEL, DOMAIN_COLOR } from '../lib/registry'
+import { EXERCISES, DOMAIN_LABEL, DOMAIN_COLOR, estimateSessionMinutes } from '../lib/registry'
 import { currentStreak, sessionsThisWeek, totalTrainingMinutes, wmIndex } from '../lib/stats'
 import { localDateISO } from '../lib/storage'
 import { ProgressRing, StatTile, DomainChip } from '../components/bits'
@@ -23,7 +23,7 @@ export default function Dashboard({ onStartSession }: { onStartSession: () => vo
   }, [data, today])
 
   const totalTarget = data.settings.weeklyGoal * data.settings.programWeeks
-  const estMinutes = Math.round(data.settings.blocksPerSession * 4.4)
+  const estMinutes = estimateSessionMinutes(data.settings.blocksPerSession)
   const dateLabel = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })
 
   return (

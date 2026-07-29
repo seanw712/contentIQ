@@ -94,7 +94,7 @@ export default function Progress() {
             <div className="panel p-5">
               <h3 className="mb-1 font-display text-base font-semibold text-fg">Accuracy trend</h3>
               <p className="mb-4 text-xs text-fg-faint">
-                smoothed daily accuracy — hovering near 70–85% means difficulty is calibrated right
+                smoothed daily accuracy — high but not perfect means difficulty is calibrated right
               </p>
               <LineChart data={accuracySeries} color="#0284c7" formatY={(v) => `${Math.round(v)}%`} />
             </div>

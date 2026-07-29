@@ -3,7 +3,7 @@ import { stepLevel, nBackNext, resumeLevel } from './adaptive'
 import { nBackSequence } from './random'
 import { buildSession } from './scheduler'
 import { EXERCISES, EXERCISE_BY_ID, START_LEVELS } from './registry'
-import { freshData } from './storage'
+import { freshData, sweepStaleSessions } from './storage'
 import { currentStreak, dailyPoints, sessionsThisWeek, wmIndex } from './stats'
 import type { AppData, BlockResult, ExerciseId, SessionRecord } from './types'
 
@@ -143,6 +143,32 @@ describe('session scheduler', () => {
       if (EXERCISE_BY_ID[plan[i]].domain === EXERCISE_BY_ID[plan[i - 1]].domain) adjacentSameDomain++
     }
     expect(adjacentSameDomain).toBeLessThanOrEqual(2)
+  })
+})
+
+describe('sweepStaleSessions', () => {
+  it('finalizes yesterday’s open sessions with work, drops empty shells, keeps today’s', () => {
+    const d = dataWithHistory((data) => {
+      const worked = session('2026-07-27', ['corsi-backward'], false)
+      const empty = { ...session('2026-07-27', ['dual-n-back'], false), id: 'empty', blocks: [] }
+      const today = session('2026-07-29', ['matrix-span'], false)
+      data.sessions.push(worked, empty, today)
+    })
+    const out = sweepStaleSessions(d, '2026-07-29')
+    expect(out.sessions.find((s) => s.id === 'empty')).toBeUndefined()
+    const worked = out.sessions.find((s) => s.dateISO === '2026-07-27')!
+    expect(worked.completedAt).not.toBeNull()
+    const last = worked.blocks[worked.blocks.length - 1]
+    expect(worked.completedAt).toBe(last.startedAt + last.durationMs)
+    const today = out.sessions.find((s) => s.dateISO === '2026-07-29')!
+    expect(today.completedAt).toBeNull()
+  })
+
+  it('returns the same object when nothing is stale', () => {
+    const d = dataWithHistory((data) => {
+      data.sessions.push(session('2026-07-29', ['corsi-backward'], false))
+    })
+    expect(sweepStaleSessions(d, '2026-07-29')).toBe(d)
   })
 })
 

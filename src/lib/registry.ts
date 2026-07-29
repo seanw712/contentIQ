@@ -14,7 +14,8 @@ export const EXERCISES: ExerciseMeta[] = [
     maxLevel: 9,
     startLevel: 2,
     rounds: 3,
-    minutes: 5,
+    minutes: 4,
+    gentleDown: false,
     usesAudio: true,
   },
   {
@@ -30,7 +31,8 @@ export const EXERCISES: ExerciseMeta[] = [
     maxLevel: 9,
     startLevel: 3,
     rounds: 4,
-    minutes: 5,
+    minutes: 3,
+    gentleDown: true,
     usesAudio: false,
   },
   {
@@ -46,7 +48,8 @@ export const EXERCISES: ExerciseMeta[] = [
     maxLevel: 8,
     startLevel: 2,
     rounds: 4,
-    minutes: 5,
+    minutes: 3,
+    gentleDown: true,
     usesAudio: false,
   },
   {
@@ -62,7 +65,8 @@ export const EXERCISES: ExerciseMeta[] = [
     maxLevel: 9,
     startLevel: 3,
     rounds: 5,
-    minutes: 4,
+    minutes: 1.5,
+    gentleDown: true,
     usesAudio: false,
   },
   {
@@ -78,7 +82,8 @@ export const EXERCISES: ExerciseMeta[] = [
     maxLevel: 10,
     startLevel: 3,
     rounds: 5,
-    minutes: 4,
+    minutes: 1.5,
+    gentleDown: true,
     usesAudio: true,
   },
   {
@@ -94,7 +99,8 @@ export const EXERCISES: ExerciseMeta[] = [
     maxLevel: 8,
     startLevel: 3,
     rounds: 4,
-    minutes: 4,
+    minutes: 1.5,
+    gentleDown: true,
     usesAudio: true,
   },
   {
@@ -110,7 +116,8 @@ export const EXERCISES: ExerciseMeta[] = [
     maxLevel: 6,
     startLevel: 2,
     rounds: 3,
-    minutes: 5,
+    minutes: 1.5,
+    gentleDown: true,
     usesAudio: false,
   },
   {
@@ -126,7 +133,8 @@ export const EXERCISES: ExerciseMeta[] = [
     maxLevel: 12,
     startLevel: 3,
     rounds: 5,
-    minutes: 4,
+    minutes: 1,
+    gentleDown: true,
     usesAudio: false,
   },
 ]
@@ -134,6 +142,12 @@ export const EXERCISES: ExerciseMeta[] = [
 export const EXERCISE_BY_ID: Record<ExerciseId, ExerciseMeta> = Object.fromEntries(
   EXERCISES.map((m) => [m.id, m]),
 ) as Record<ExerciseId, ExerciseMeta>
+
+/** Honest session estimate: mean block time from the pool + ~40s of intro/break per block */
+export function estimateSessionMinutes(blocks: number): number {
+  const meanBlock = EXERCISES.reduce((s, m) => s + m.minutes, 0) / EXERCISES.length
+  return Math.round(blocks * (meanBlock + 0.7))
+}
 
 export const START_LEVELS: Record<ExerciseId, number> = Object.fromEntries(
   EXERCISES.map((m) => [m.id, m.startLevel]),
